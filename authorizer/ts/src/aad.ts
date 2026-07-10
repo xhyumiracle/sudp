@@ -2,6 +2,8 @@ import { concatBytes, u16beBytes, utf8 } from "./bytes.js";
 
 export const DS_WRAP = utf8("sudp/v1/wrap");
 export const DS_SEAL = utf8("sudp/v1/seal");
+/** W_c key-check-value label (see `wcCheckValue` in `./kdf`). */
+export const DS_WC_CHECK = utf8("sudp/v1/wc-check");
 
 /**
  * Current wrap version. Bumped together on both ends of the protocol if the

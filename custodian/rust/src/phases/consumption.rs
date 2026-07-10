@@ -296,6 +296,9 @@ pub fn execute_lifecycle<S: PrimitiveSuite>(
                 credential_id: cred.credential_id.clone(),
                 prf_salt: next_prf_salt.to_vec(),
                 wrapped_key: wrapped,
+                // Acting credential's W_c rotated → any prior KCV is stale;
+                // clear it (a deployment recomputes on next use of the new W_c).
+                wc_check: None,
             });
             // Update the in-state authenticator map with the new W_c for this
             // credential.
@@ -325,6 +328,10 @@ pub fn execute_lifecycle<S: PrimitiveSuite>(
                 credential_id: cred.credential_id.clone(),
                 prf_salt: cred.prf_salt.clone(),
                 wrapped_key: wrapped,
+                // Non-acting credential: W_c is unchanged (only K rotated to K'),
+                // and the KCV commits to W_c, not K — so it stays valid. Preserve
+                // it rather than dropping it on every unrelated Write.
+                wc_check: cred.wc_check.clone(),
             });
         }
     }
@@ -385,6 +392,9 @@ pub fn add_credential_after_lifecycle<S: PrimitiveSuite, A: crate::primitives::A
         credential_id: new_credential_id,
         prf_salt: new_prf_salt,
         wrapped_key: wrapped,
+        // Newly added credential — its KCV (if the deployment uses one) is set
+        // by the enroller that holds the new W_c, not here.
+        wc_check: None,
     });
     Ok(state)
 }

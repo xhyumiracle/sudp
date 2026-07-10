@@ -24,8 +24,8 @@ export {
 export { canonicalize } from "./canonical.js";
 export { sha256 } from "./hash.js";
 export { computeBatchBinding, computeBinding, DS_BIND } from "./binding.js";
-export { deriveWrappingKey } from "./kdf.js";
-export { wrapBindingAd, sealAd, DS_WRAP, DS_SEAL, WRAP_VERSION } from "./aad.js";
+export { deriveWrappingKey, wcCheckValue } from "./kdf.js";
+export { wrapBindingAd, sealAd, DS_WRAP, DS_SEAL, DS_WC_CHECK, WRAP_VERSION } from "./aad.js";
 export { aeadEncrypt, aeadSeal, aeadOpen } from "./aead.js";
 export {
   recordAad,

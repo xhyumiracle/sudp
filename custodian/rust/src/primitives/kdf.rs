@@ -63,6 +63,42 @@ pub fn derive_wrapping_key<K: Kdf>(
     K::derive_32(user_key, prf_salt, &info)
 }
 
+/// Optional per-credential **key-check value (KCV)** for the wrapping key `W_c`:
+///
+/// ```text
+///     v_c = KDF(W_c; prf_salt, DS_wc_check ‖ credential_id)
+/// ```
+///
+/// A one-way commitment to `W_c`. An Authorizer that re-derives `W_c` (e.g. from
+/// a fresh PRF assertion) can recompute `v_c` and byte-compare it to a stored
+/// value to CONFIRM it derived the right `W_c` — WITHOUT unwrapping `K̂_c` (so
+/// the state key `K` is never touched). This is the classic key-check-value
+/// pattern (LUKS key digests, password-manager check values), useful when the
+/// Authorizer wants to validate a candidate `W_c` before an expensive or
+/// committing step and cannot reach the Custodian to test it directly (a
+/// zero-inbound daemon reached only through a relay is the motivating case).
+///
+/// Reveals nothing about `W_c`, `K`, or the plaintext — it is a hash-derived
+/// commitment. **SECURITY:** the KCV lets anyone holding it verify GUESSES of
+/// `W_c` offline, so it is only safe when `W_c` is high-entropy (e.g. a 256-bit
+/// PRF output, the SUDP default). Do NOT publish a KCV for a low-entropy
+/// (password-derived) `W_c`.
+///
+/// Optional and orthogonal to the core scheme — SUDP does not require it. The
+/// Authorizer-side realisation in `@sudp-protocol/authorizer` produces
+/// byte-identical output.
+pub fn wc_check_value<K: Kdf>(
+    w_c: &[u8],
+    prf_salt: &[u8],
+    credential_id: &[u8],
+) -> Result<[u8; 32]> {
+    use crate::primitives::domain::DS_WC_CHECK;
+    let mut info = Vec::with_capacity(DS_WC_CHECK.len() + credential_id.len());
+    info.extend_from_slice(DS_WC_CHECK);
+    info.extend_from_slice(credential_id);
+    K::derive_32(w_c, prf_salt, &info)
+}
+
 #[cfg(all(test, feature = "std-primitives"))]
 mod tests {
     use super::*;
@@ -83,6 +119,35 @@ mod tests {
             hex,
             "957e05e935d84cebfa408361f358cb408956f845ddea025f38b83dccd491cd90"
         );
+    }
+
+    /// Cross-language conformance anchor for the W_c key-check value. The same
+    /// inputs fed into `@sudp-protocol/authorizer`'s `wcCheckValue` MUST produce
+    /// the same 32 bytes. Regenerate both sides together (see the note above).
+    #[test]
+    fn wc_check_value_matches_ts_authorizer_conformance_vector() {
+        let w_c = [0x44u8; 32];
+        let prf_salt = [0x33u8; 32];
+        let cid = [10u8, 20, 30, 40];
+        let v = wc_check_value::<HkdfSha256>(&w_c, &prf_salt, &cid).unwrap();
+        let hex: String = v.iter().map(|b| format!("{:02x}", b)).collect();
+        assert_eq!(
+            hex,
+            "3790659f54d636640d06c5b60ac44553f0aac017968dc2fd709e7ae6242b20d8"
+        );
+    }
+
+    /// A KCV confirms the RIGHT W_c and rejects a wrong one (the whole point of
+    /// the pre-check), without ever touching K.
+    #[test]
+    fn wc_check_value_distinguishes_right_from_wrong_w_c() {
+        let prf_salt = [0x33u8; 32];
+        let cid = [1u8, 2, 3, 4];
+        let right = wc_check_value::<HkdfSha256>(&[0x44u8; 32], &prf_salt, &cid).unwrap();
+        let recomputed = wc_check_value::<HkdfSha256>(&[0x44u8; 32], &prf_salt, &cid).unwrap();
+        let wrong = wc_check_value::<HkdfSha256>(&[0x45u8; 32], &prf_salt, &cid).unwrap();
+        assert_eq!(right, recomputed, "same W_c ⇒ same KCV");
+        assert_ne!(right, wrong, "different W_c ⇒ different KCV");
     }
 
     /// AEAD-as-wrap byte-for-byte fixture: given a fixed key, nonce,

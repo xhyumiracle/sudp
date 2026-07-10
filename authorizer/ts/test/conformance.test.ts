@@ -17,6 +17,7 @@ import {
   u64beBytes,
   unsealRecord,
   utf8,
+  wcCheckValue,
   wrapBindingAd,
   WRAP_VERSION,
 } from "../src/index.js";
@@ -118,6 +119,22 @@ describe("conformance vectors", () => {
     // in custodian/rust/src/primitives/kdf.rs.
     expect(toHex(wc)).toBe(
       "957e05e935d84cebfa408361f358cb408956f845ddea025f38b83dccd491cd90",
+    );
+  });
+
+  // ─── wcCheckValue: HKDF info = DS_WC_CHECK ‖ cid ─────────────────────
+
+  it("wcCheckValue: matches Rust's wc_check_value for the same inputs", async () => {
+    const wc = new Uint8Array(32).fill(0x44);
+    const prfSalt = new Uint8Array(32).fill(0x33);
+    const cid = new Uint8Array([10, 20, 30, 40]);
+    const v = await wcCheckValue(wc, prfSalt, cid);
+    expect(v.byteLength).toBe(32);
+    // Anchored against
+    // `wc_check_value_matches_ts_authorizer_conformance_vector`
+    // in custodian/rust/src/primitives/kdf.rs.
+    expect(toHex(v)).toBe(
+      "3790659f54d636640d06c5b60ac44553f0aac017968dc2fd709e7ae6242b20d8",
     );
   });
 

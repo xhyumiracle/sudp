@@ -97,6 +97,8 @@ pub fn run<S: PrimitiveSuite, A: Authenticator>(
         credential_id: credential.credential_id,
         prf_salt,
         wrapped_key,
+        // KCV is an optional deployment concern; core setup leaves it unset.
+        wc_check: None,
     };
 
     let sealed = SealedState {

@@ -28,6 +28,18 @@ pub struct SealedCredential {
     /// Wrapped state key `K̂_c` (nonce ‖ ct ‖ tag, encoded per the AEAD profile).
     #[serde(with = "crate::wire::b64bytes")]
     pub wrapped_key: WrappedKey,
+    /// Optional key-check value `v_c = KDF(W_c; η_c, DS_wc_check ‖ cid)` (see
+    /// [`crate::primitives::wc_check_value`]). A one-way commitment to `W_c`
+    /// that lets an Authorizer confirm it re-derived the right `W_c` without
+    /// unwrapping `K̂_c`. Absent (`None`) on credentials enrolled before this
+    /// field existed — such credentials simply skip the pre-check. Serialized
+    /// only when present, so old sealed states round-trip byte-compatibly.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::wire::b64bytes_opt"
+    )]
+    pub wc_check: Option<Vec<u8>>,
 }
 
 /// Persistent sealed state `Σ`.
@@ -62,5 +74,39 @@ impl SealedState {
         self.credentials
             .iter()
             .map(|c| (c.credential_id.as_slice(), c.prf_salt.as_slice()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `SealedCredential` serialized by an OLDER build (no `wc_check` key)
+    /// MUST deserialize with `wc_check == None`, and a credential WITHOUT a KCV
+    /// MUST NOT emit the key — so old sealed states round-trip byte-for-byte.
+    #[test]
+    fn wc_check_is_backward_compatible_and_omitted_when_absent() {
+        // Old on-disk shape: three keys, no `wc_check`.
+        let legacy = r#"{"credential_id":"AAEC","prf_salt":"AwQF","wrapped_key":"BgcI"}"#;
+        let cred: SealedCredential = serde_json::from_str(legacy).unwrap();
+        assert_eq!(cred.wc_check, None, "absent wc_check ⇒ None");
+        // Re-serialize: the key must NOT reappear (skip_serializing_if None).
+        let out = serde_json::to_string(&cred).unwrap();
+        assert!(!out.contains("wc_check"), "None must not serialize the key: {out}");
+    }
+
+    /// When present, `wc_check` round-trips as standard base64.
+    #[test]
+    fn wc_check_round_trips_when_present() {
+        let cred = SealedCredential {
+            credential_id: vec![0, 1, 2],
+            prf_salt: vec![3, 4, 5],
+            wrapped_key: vec![6, 7, 8],
+            wc_check: Some(vec![9, 10, 11]),
+        };
+        let json = serde_json::to_string(&cred).unwrap();
+        assert!(json.contains("wc_check"));
+        let back: SealedCredential = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.wc_check, Some(vec![9, 10, 11]));
     }
 }

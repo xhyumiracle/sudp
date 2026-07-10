@@ -34,6 +34,13 @@ pub const DS_XD_ENC: &[u8] = b"sudp/v1/xd-enc";
 /// 2. as the leading label inside the canonical per-record AAD.
 pub const DS_ITEM: &[u8] = b"sudp/v1/item";
 
+/// W_c key-check-value label.
+///
+/// Used in the optional key-check value `v_c = KDF(W_c; η_c, DS_wc_check ‖ cid)`
+/// — a one-way commitment that lets an Authorizer confirm it re-derived the
+/// correct `W_c` WITHOUT unwrapping `K̂_c`. See [`crate::primitives::wc_check_value`].
+pub const DS_WC_CHECK: &[u8] = b"sudp/v1/wc-check";
+
 /// Convenience enum surfacing labels at the public API.
 ///
 /// Callers normally use the raw `&'static [u8]` constants above; this enum
@@ -54,6 +61,8 @@ pub enum DomainSeparator {
     XdEnc,
     /// `DS_item` — per-record (per-item) sealing.
     Item,
+    /// `DS_wc_check` — W_c key-check value.
+    WcCheck,
 }
 
 impl DomainSeparator {
@@ -66,6 +75,7 @@ impl DomainSeparator {
             DomainSeparator::Delivery => DS_DELIVERY,
             DomainSeparator::XdEnc => DS_XD_ENC,
             DomainSeparator::Item => DS_ITEM,
+            DomainSeparator::WcCheck => DS_WC_CHECK,
         }
     }
 }
