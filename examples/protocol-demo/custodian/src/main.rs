@@ -137,6 +137,12 @@ fn main() {
 
         let result: std::result::Result<Value, String> = match (method.as_str(), path.as_str()) {
             ("GET", "/health") => Ok(json!({"status":"ok"})),
+            // Baseline for the microbenchmark: a direct bearer-authenticated
+            // call over the same HTTP stack, with no protocol involvement.
+            ("POST", "/baseline/echo") => {
+                let _parsed: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+                Ok(json!({"status":"ok"}))
+            }
             ("POST", "/sudp/v1/setup") => handle_setup(&state, &body),
             ("POST", "/sudp/v1/use") => handle_freshness(&state, &body),
             (method, path) if method == "POST" && path.starts_with("/sudp/v1/use/") && path.ends_with("/redeem") => {
