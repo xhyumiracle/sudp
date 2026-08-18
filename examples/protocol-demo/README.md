@@ -7,7 +7,7 @@ would use:
 - **T — Custodian**: a Rust binary built on `sudp::Custodian`, exposed
   over HTTP via `tiny_http`. Sudp-aware endpoints (`/sudp/v1/setup`,
   `/sudp/v1/use`, `/sudp/v1/use/{id}/redeem`) mirror the skeleton a real
-  deployment (e.g. safeclaw) layers its product-level API on top of.
+  deployment layers its product-level API on top of.
 - **R — Requester**: a Node section in `runner.ts` that uses
   `@sudp-protocol/requester` to build an `Operation` and posts it to T.
 - **A — Authorizer**: a Node section in `runner.ts` that uses
@@ -79,7 +79,7 @@ This is a **demo**, not a deployment template:
 - **No TLS**: localhost only.
 - **No keep-alive / `/approve` pattern**: the demo splits Phase II.1
   and II.3 into two HTTP calls. A real deployment can merge them with a
-  long-poll on the first call (this is what safeclaw v1 does), but
+  long-poll on the first call (as a production deployment might), but
   that's a transport optimisation, not a protocol shape change.
 - **Only `use` is wired**: `export`, `write`, `rotate`, `enroll`,
   `revoke` are analogous and intentionally not duplicated here — each

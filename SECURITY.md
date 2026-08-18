@@ -4,7 +4,7 @@
 
 **Please do not file public GitHub issues for security vulnerabilities.**
 
-Report suspected vulnerabilities by email to **[xhyumiracle@gmail.com](mailto:xhyumiracle@gmail.com)**.
+Report suspected vulnerabilities by email to *(contact redacted for double-blind review)*.
 A response acknowledging receipt should arrive within 7 days; full triage may take
 longer (solo maintainer, best-effort).
 

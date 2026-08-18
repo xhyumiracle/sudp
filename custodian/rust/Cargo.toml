@@ -5,7 +5,6 @@ edition = "2021"
 rust-version = "1.85"
 description = "Secret-Use Delegation Protocol — protocol-level secret use for agentic systems"
 license = "Apache-2.0"
-repository = "https://github.com/xhyumiracle/sudp"
 documentation = "https://docs.rs/sudp"
 keywords = ["agent", "authorization", "passkey", "webauthn", "delegation"]
 categories = ["cryptography", "authentication"]

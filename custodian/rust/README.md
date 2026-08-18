@@ -1,7 +1,7 @@
 # sudp
 
 > Rust implementation of the **Custodian** (`T`) role of the
-> [Secret-Use Delegation Protocol](https://github.com/xhyumiracle/sudp).
+> [Secret-Use Delegation Protocol](../../README.md).
 
 [![crates.io](https://img.shields.io/crates/v/sudp.svg)](https://crates.io/crates/sudp)
 [![docs.rs](https://img.shields.io/docsrs/sudp)](https://docs.rs/sudp)
@@ -16,8 +16,7 @@ reusable artifact derived from it.
 
 Protocol overview, byte-anchored cross-language conformance, and a
 runnable three-role demo live at the
-[repo root](https://github.com/xhyumiracle/sudp). Formal definition:
-[arXiv:2604.24920](https://arxiv.org/abs/2604.24920).
+[repo root](../../README.md). Formal definition: the SUDP paper *(citation redacted for double-blind review)*.
 
 ## Install
 

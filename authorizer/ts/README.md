@@ -97,7 +97,7 @@ across all three phases:
 
 Pre-1.0, alongside the Rust crate. Wire format and trait shapes may move
 before the 1.0 cut. See the
-[top-level README](https://github.com/xhyumiracle/sudp) and the
+[top-level README](../../README.md) and the
 [Rust crate's CHANGELOG](../../custodian/rust/CHANGELOG.md).
 
 ## License

@@ -13,7 +13,7 @@
 //! sudp does not serialize the business record, does not derive the record id,
 //! does not compare versions, does not merge conflicts, does not garbage-collect
 //! tombstones, and does not manage the set of records. All of that is the
-//! caller's concern (in SafeClaw's terms: the sync/merge layer). sudp only
+//! caller's concern (e.g., a product's sync/merge layer). sudp only
 //! guarantees that a sealed record opens **iff** it is presented under the exact
 //! same `(domain, vault, id, version)` it was sealed with.
 //!

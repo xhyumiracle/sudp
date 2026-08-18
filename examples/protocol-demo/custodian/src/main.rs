@@ -7,7 +7,7 @@
 //! to stderr so the protocol's data flow is visible from the outside.
 //!
 //! Endpoints (sudp-aware shape — the same skeleton a real deployment
-//! like safeclaw uses, just simplified for a single-binary demo):
+//! like a production deployment uses, just simplified for a single-binary demo):
 //!
 //!     POST /sudp/v1/setup                 — Phase I (enroll a credential)
 //!     POST /sudp/v1/use                   — Phase II.1 (R proposes op, T issues r)

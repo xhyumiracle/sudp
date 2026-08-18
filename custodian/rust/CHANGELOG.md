@@ -167,6 +167,6 @@ Initial release.
 - Cross-device envelope AEAD AD = `H(pk_A ‖ pk_T ‖ r)`; substitution of
   either ephemeral public key fails authentication.
 
-[Unreleased]: https://github.com/xhyumiracle/sudp/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/xhyumiracle/sudp/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/xhyumiracle/sudp/releases/tag/v0.1.0
+[Unreleased]: https://redacted.example/compare/v0.2.0...HEAD
+[0.2.0]: https://redacted.example/compare/v0.1.0...v0.2.0
+[0.1.0]: https://redacted.example/releases/tag/v0.1.0

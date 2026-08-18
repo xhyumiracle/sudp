@@ -3,10 +3,10 @@
   "version": "0.2.1",
   "description": "Authorizer-side primitives for SUDP (Secret-Use Delegation Protocol): canonical JSON, β computation, wrapping-key derivation, AEAD-as-wrap, plus a WebAuthn adapter under the ./webauthn subpath.",
   "license": "Apache-2.0",
-  "author": "Miracle <xhyumiracle@gmail.com>",
+  "author": "",
   "repository": {
     "type": "git",
-    "url": "https://github.com/xhyumiracle/sudp",
+    "url": "",
     "directory": "authorizer/ts"
   },
   "type": "module",

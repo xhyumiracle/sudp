@@ -2,12 +2,9 @@
 
 > Protocol-level secret use for agentic systems.
 
-[![crates.io](https://img.shields.io/crates/v/sudp.svg?label=sudp%20%28crates.io%29)](https://crates.io/crates/sudp)
-[![npm @sudp-protocol/authorizer](https://img.shields.io/npm/v/%40sudp-protocol%2Fauthorizer.svg?label=%40sudp-protocol%2Fauthorizer)](https://www.npmjs.com/package/@sudp-protocol/authorizer)
-[![npm @sudp-protocol/requester](https://img.shields.io/npm/v/%40sudp-protocol%2Frequester.svg?label=%40sudp-protocol%2Frequester)](https://www.npmjs.com/package/@sudp-protocol/requester)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-Reference implementation of [arXiv:2604.24920](https://arxiv.org/abs/2604.24920) — see [Cite this paper](#cite-this-paper).
+Reference implementation of the Secret-Use Delegation Protocol (SUDP). *Paper citation and external links are redacted for double-blind review.*
 
 sudp lets an autonomous **Requester** (R) propose a secret-backed
 operation, an **Authorizer** (A) authorize exactly that operation, and a
@@ -31,39 +28,21 @@ the secret.
 R never sees `s` and gains no reusable authority over it — even if R is
 fully compromised (prompt injection, runtime shim, etc.).
 
-## Cite this paper
-
-```bibtex
-@misc{yu2026sudp,
-  title         = {SUDP: Secret-Use Delegation Protocol for Agentic Systems},
-  author        = {Xiaohang Yu and Hejia Geng and Xinmeng Zeng and William Knottenbelt},
-  year          = {2026},
-  eprint        = {2604.24920},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CR},
-  url           = {https://arxiv.org/abs/2604.24920}
-}
-```
-
-> Xiaohang Yu, Hejia Geng, Xinmeng Zeng, and William Knottenbelt.
-> "SUDP: Secret-Use Delegation Protocol for Agentic Systems."
-> arXiv preprint arXiv:2604.24920 (2026).
-
 ## Packages
 
 | Role | Source | Published as |
 |------|--------|--------------|
-| **Custodian** (T) | [`custodian/rust`](custodian/rust/) | [`sudp`](https://crates.io/crates/sudp) on crates.io |
-| **Authorizer** (A) | [`authorizer/ts`](authorizer/ts/) | [`@sudp-protocol/authorizer`](https://www.npmjs.com/package/@sudp-protocol/authorizer) on npm |
-| **Requester** (R) | [`requester/ts`](requester/ts/) | [`@sudp-protocol/requester`](https://www.npmjs.com/package/@sudp-protocol/requester) on npm |
+| **Custodian** (T) | [`custodian/rust`](custodian/rust/) | *(redacted for review)* |
+| **Authorizer** (A) | [`authorizer/ts`](authorizer/ts/) | *(redacted for review)* |
+| **Requester** (R) | [`requester/ts`](requester/ts/) | *(redacted for review)* |
 
 ## Try it
 
 Prerequisites: Rust 1.85+ (via [rustup](https://rustup.rs)) and Node.js 20+.
 
 ```bash
-git clone https://github.com/xhyumiracle/sudp
-cd sudp/examples/protocol-demo
+# from a checkout of this repository:
+cd examples/protocol-demo
 ./run.sh
 ```
 
