@@ -9,6 +9,8 @@
 //! Freshness is **not** in `o`; it is supplied by the single-use `r` token at
 //! Phase II.1 and commits to `o` implicitly through `β = H(DS_bind ‖ r ‖ H(o))`.
 
+use std::num::NonZeroU32;
+
 use serde::{Deserialize, Serialize};
 
 use crate::Result;
@@ -98,27 +100,100 @@ pub struct RecipientPk {
     pub bytes: String,
 }
 
-/// Operation multiplicity bound.
+/// Operation multiplicity: the grant's execution budget.
 ///
-/// The abstract protocol enforces the multiplicity bound `A` declares in
-/// `o.valid`. The canonical values are `One` (single-use) and `Unbounded`
-/// (multi-use session).
+/// `o.valid.multiplicity` bounds how many Phase III executions the custodian
+/// admits under one redeemed grant before expiry:
+/// [`Bounded`](Multiplicity::Bounded)`(m)` admits at most `m` executions, and
+/// [`Unbounded`](Multiplicity::Unbounded) admits any number within the
+/// validity window (a standing grant). The common endpoints are `1`
+/// (single-use, transaction-style actions) and unbounded (authorizer-declared
+/// low-risk repeat patterns); intermediate budgets need no special handling.
 ///
-/// **v0.1 implements only `One`.** `Unbounded` operations are recognised
-/// on the wire but rejected at redemption with
-/// [`Error::MultiplicityNotImplemented`](crate::Error::MultiplicityNotImplemented),
-/// because the multi-consumption bookkeeping under a single grant is
-/// deferred to a later release. The type-level one-shot enforcement on
-/// `RedeemedGrant` (by-value consumption at every `execute_*` site) is
-/// the v0.1 expression of single-use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
+/// Wire encoding: a positive integer (`1`, `2`, ...) or the string
+/// `"unbounded"`. Zero, floats, and any other string are rejected.
+///
+/// Enforcement split: the crate owns the judgment
+/// ([`authorize_use`](crate::phases::grant::authorize_use)); the deployment
+/// owns the durable use counter and its atomicity, exactly as it owns the
+/// freshness pool and the injected `now`. Authorization consumes budget: a
+/// failed execution does not refund it.
+///
+/// Rotation-class operations must carry `multiplicity = 1`: a grant carries
+/// exactly one `W*_next`, so a second execution would have no fresh wrapping
+/// material (see
+/// [`Error::RotationRequiresSingleUse`](crate::Error::RotationRequiresSingleUse)).
+/// The type-level one-shot enforcement on `RedeemedGrant` (by-value
+/// consumption at the `execute_*` sites) remains the ergonomic path for
+/// budget-1 grants; budgets above 1 pair
+/// [`authorize_use`](crate::phases::grant::authorize_use) with the
+/// by-reference execution form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Multiplicity {
-    /// Single-use: at most one consumption per redeemed grant.
-    #[default]
-    One,
-    /// Unbounded multi-use. Not implemented in v0.1.
+    /// Finite execution budget (`m >= 1`).
+    Bounded(NonZeroU32),
+    /// No budget bound within the validity window (standing grant).
     Unbounded,
+}
+
+impl Multiplicity {
+    /// Single-use budget (`m = 1`). The default.
+    pub const ONE: Multiplicity = Multiplicity::Bounded(NonZeroU32::MIN);
+}
+
+impl Default for Multiplicity {
+    fn default() -> Self {
+        Multiplicity::ONE
+    }
+}
+
+impl Serialize for Multiplicity {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        match self {
+            Multiplicity::Bounded(n) => s.serialize_u32(n.get()),
+            Multiplicity::Unbounded => s.serialize_str("unbounded"),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Multiplicity {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        struct V;
+        impl serde::de::Visitor<'_> for V {
+            type Value = Multiplicity;
+            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("a positive integer or \"unbounded\"")
+            }
+            fn visit_u64<E: serde::de::Error>(
+                self,
+                v: u64,
+            ) -> std::result::Result<Multiplicity, E> {
+                u32::try_from(v)
+                    .ok()
+                    .and_then(NonZeroU32::new)
+                    .map(Multiplicity::Bounded)
+                    .ok_or_else(|| E::custom("multiplicity must be in 1..=u32::MAX"))
+            }
+            fn visit_i64<E: serde::de::Error>(
+                self,
+                v: i64,
+            ) -> std::result::Result<Multiplicity, E> {
+                let v = u64::try_from(v).map_err(|_| E::custom("multiplicity must be positive"))?;
+                self.visit_u64(v)
+            }
+            fn visit_str<E: serde::de::Error>(
+                self,
+                v: &str,
+            ) -> std::result::Result<Multiplicity, E> {
+                if v == "unbounded" {
+                    Ok(Multiplicity::Unbounded)
+                } else {
+                    Err(E::custom("multiplicity string form must be \"unbounded\""))
+                }
+            }
+        }
+        d.deserialize_any(V)
+    }
 }
 
 /// Validity constraints.
@@ -139,7 +214,7 @@ pub struct Valid {
     /// custodian's own policy bounds still apply.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exp: Option<u64>,
-    /// Operation multiplicity bound (`One` by default).
+    /// Execution budget (`1` by default).
     #[serde(default)]
     pub multiplicity: Multiplicity,
 }
@@ -150,7 +225,7 @@ impl Valid {
         Self {
             iat,
             exp,
-            multiplicity: Multiplicity::One,
+            multiplicity: Multiplicity::ONE,
         }
     }
 
@@ -160,8 +235,10 @@ impl Valid {
     /// Lives on `Valid` (rather than only on `Operation`) so deployments can
     /// validate pre-built `Valid` values (grant inspection, request
     /// pre-flight) without round-tripping through a complete `Operation`.
-    /// Does **not** inspect `multiplicity` — that bound is enforced at
-    /// redemption time by [`crate::phases::grant::validate_op_against`].
+    /// Does **not** inspect `multiplicity` — the execution budget is judged
+    /// per use by [`crate::phases::grant::authorize_use`], and the
+    /// rotation-class shape rule by
+    /// [`crate::phases::grant::validate_op_against`].
     pub fn check(&self, now_unix: u64, iat_skew_secs: u64) -> Result<()> {
         if self.iat > now_unix + iat_skew_secs {
             return Err(crate::Error::OperationIatSkew);

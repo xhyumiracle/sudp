@@ -68,10 +68,17 @@ pub enum Error {
     #[error("batch must contain at most one rotation-class operation")]
     BatchMultipleRotationOps,
 
-    /// Operation declared `multiplicity = Unbounded`. v0.1 implements only
-    /// single-use semantics; multi-use session bookkeeping is deferred.
-    #[error("multiplicity = Unbounded is not implemented in this version")]
-    MultiplicityNotImplemented,
+    /// The grant's execution budget (`o.valid.multiplicity`) is exhausted:
+    /// the deployment's use counter has reached the signed bound.
+    #[error("execution budget exhausted")]
+    BudgetExhausted,
+
+    /// Rotation-class operation declared a multiplicity other than `1`. A
+    /// grant carries exactly one `W*_next`, so a second execution would have
+    /// no fresh wrapping material; rotation-class operations are inherently
+    /// single-use.
+    #[error("rotation-class operations require multiplicity = 1")]
+    RotationRequiresSingleUse,
 
     /// A canonical-serialization path encountered a non-integer numeric
     /// value. Operation `scope` MUST NOT contain floats — `serde_json::Number`

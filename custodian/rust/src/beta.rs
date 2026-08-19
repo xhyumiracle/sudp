@@ -141,7 +141,7 @@ mod tests {
             canonical_str,
             "{\"act\":{\"scope\":{},\"target\":\"env.api_key\",\"type\":\"use\"},\
              \"bind\":{\"redeemer\":\"custodian-id\"},\
-             \"valid\":{\"iat\":1700000000,\"multiplicity\":\"one\"}}",
+             \"valid\":{\"iat\":1700000000,\"multiplicity\":1}}",
             "canonical-encoder shape changed; TS conformance vector must change too"
         );
 
@@ -149,7 +149,7 @@ mod tests {
         let hex: String = beta.iter().map(|b| format!("{:02x}", b)).collect();
         assert_eq!(
             hex,
-            "6c43ba079b5316ac73e8f35e3ce59bfdefb9dee1fc964fcb39406c26169be954"
+            "2fbed7d766f2c80db6af19a6972396e853f8d8d96db5dca9a54a29db1a2f4b6e"
         );
     }
 
@@ -182,10 +182,10 @@ mod tests {
             "[\
              {\"act\":{\"scope\":{},\"target\":\"env.api_key\",\"type\":\"use\"},\
              \"bind\":{\"redeemer\":\"custodian-id\"},\
-             \"valid\":{\"iat\":1700000000,\"multiplicity\":\"one\"}},\
+             \"valid\":{\"iat\":1700000000,\"multiplicity\":1}},\
              {\"act\":{\"scope\":{},\"target\":\"env.refresh_token\",\"type\":\"use\"},\
              \"bind\":{\"redeemer\":\"custodian-id\"},\
-             \"valid\":{\"iat\":1700000000,\"multiplicity\":\"one\"}}\
+             \"valid\":{\"iat\":1700000000,\"multiplicity\":1}}\
              ]",
             "batch canonical-encoder shape changed; TS conformance vector must change too"
         );
@@ -194,7 +194,7 @@ mod tests {
         let hex: String = beta.iter().map(|b| format!("{:02x}", b)).collect();
         assert_eq!(
             hex,
-            "e066d4be3f6761a995491222d7bb7896cc13944c1f460233e082b3f21f95059f"
+            "706ed9eba5cc92396d10584b0315f31833c92baddf99e2eb9f4a25a0d73fdbe5"
         );
     }
 }

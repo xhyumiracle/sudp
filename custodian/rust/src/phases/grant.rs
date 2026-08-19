@@ -8,7 +8,7 @@
 use crate::beta::{compute_beta_for_op, constant_time_eq, DS_BIND};
 use crate::freshness::FreshnessStore;
 use crate::grant::{Grant, RedeemedGrant};
-use crate::operation::Operation;
+use crate::operation::{Multiplicity, Operation, Valid};
 use crate::primitives::{Authenticator, Hash, PrimitiveSuite};
 use crate::state::SealedState;
 use crate::Result;
@@ -40,9 +40,10 @@ pub struct OpValidationCtx<'a> {
 ///
 /// Rules enforced (in order):
 /// 1. `o.valid` time window (expiry + `iat` skew).
-/// 2. `o.valid.multiplicity = One` — v0.1 does not implement multi-use
-///    sessions; `Unbounded` is rejected up front so a deployment can't
-///    issue a grant whose redemption semantics aren't implemented yet.
+/// 2. Rotation-class operations carry `multiplicity = 1`: a grant carries
+///    exactly one `W*_next`, so any larger budget is semantically
+///    incoherent. The execution budget itself is judged per use by
+///    [`authorize_use`], not here.
 /// 3. `o.bind.redeemer` matches the custodian's identity (or skipped).
 /// 4. `Export` operations require `bind.recipient = Some(pk)`.
 ///    Ownership-transfer-style flows (caller wants raw `s_o`) are the
@@ -55,8 +56,9 @@ pub struct OpValidationCtx<'a> {
 /// not on `o` alone; that check stays in the per-grant pipeline.
 pub fn validate_op_against(o: &Operation, ctx: &OpValidationCtx<'_>) -> Result<()> {
     o.check_validity(ctx.now_unix, ctx.iat_skew_secs)?;
-    if o.valid.multiplicity != crate::operation::Multiplicity::One {
-        return Err(crate::Error::MultiplicityNotImplemented);
+    if o.act.kind.is_rotation_class() && o.valid.multiplicity != crate::operation::Multiplicity::ONE
+    {
+        return Err(crate::Error::RotationRequiresSingleUse);
     }
     if let RedeemerPolicy::Equals(expected) = ctx.redeemer {
         if !constant_time_eq(o.bind.redeemer.as_bytes(), expected.as_bytes()) {
@@ -67,6 +69,28 @@ pub fn validate_op_against(o: &Operation, ctx: &OpValidationCtx<'_>) -> Result<(
         return Err(crate::Error::MissingRecipient);
     }
     Ok(())
+}
+
+/// Phase III admission check for one execution under a redeemed grant.
+///
+/// Pure judgment, no state: the deployment supplies the facts (`used` =
+/// executions already consumed under this grant, `now_unix`) and the crate
+/// owns the rule, mirroring the `now` injection of [`OpValidationCtx`].
+/// Admits the execution iff the time window holds and the execution budget
+/// (`valid.multiplicity`) is not exhausted.
+///
+/// Consumption semantics: **authorization consumes budget.** On `Ok`, the
+/// deployment MUST increment its durable use counter before acting on the
+/// result; a failed execution does not refund the budget. This is the same
+/// discipline the freshness token `r` follows at redemption (`r` is consumed
+/// regardless of which validation step fails): fail-closed means an
+/// authorization can be wasted, never doubled.
+pub fn authorize_use(valid: &Valid, used: u32, now_unix: u64, iat_skew_secs: u64) -> Result<()> {
+    valid.check(now_unix, iat_skew_secs)?;
+    match valid.multiplicity {
+        Multiplicity::Bounded(m) if used >= m.get() => Err(crate::Error::BudgetExhausted),
+        _ => Ok(()),
+    }
 }
 
 /// Validate a batch of operations.

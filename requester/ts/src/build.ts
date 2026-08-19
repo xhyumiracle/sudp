@@ -2,7 +2,7 @@
  * Convenience builders for SUDP operations.
  *
  * Each helper fills in the act type and sets sensible defaults
- * (`iat = now`, `multiplicity = "one"`), so the Requester can produce
+ * (`iat = now`, `multiplicity = 1`), so the Requester can produce
  * a well-formed `Operation` without writing the nested JSON by hand.
  *
  * No transport here — these functions just return a plain object the
@@ -39,7 +39,7 @@ export interface BuildOpOpts {
    * redemption time).
    */
   recipient?: RecipientPk;
-  /** Defaults to `"one"`. SUDP v0.1 only implements single-use. */
+  /** Execution budget. Defaults to `1` (single-use). */
   multiplicity?: Multiplicity;
 }
 
@@ -79,7 +79,7 @@ export function buildOp(act_type: ActType, opts: BuildOpOpts): Operation {
     bind: { redeemer: opts.redeemer },
     valid: {
       iat: opts.iat ?? nowSeconds(),
-      multiplicity: opts.multiplicity ?? "one",
+      multiplicity: opts.multiplicity ?? 1,
     },
   };
   if (opts.recipient) {
