@@ -7,8 +7,37 @@ trait shapes may still move before 1.0.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-08-19
+
+### Changed
+
+- **BREAKING — multiplicity generalized to an execution budget** `m ∈ ℤ⁺ ∪ {∞}`:
+  `Multiplicity` is now `Bounded(NonZeroU32) | Unbounded`; the `One` variant is
+  replaced by the `Multiplicity::ONE` const (`Bounded(1)`), which remains the
+  fail-closed default. Wire encoding changed from `"one" | "unbounded"` to a
+  positive integer or `"unbounded"`; cross-language conformance vectors
+  regenerated.
+- Redemption no longer rejects `Unbounded` grants. Rotation-class operations
+  require `m = 1` (a single authenticator invocation yields a single
+  `W*_next` / `K'`), enforced at operation validation.
+
 ### Added
 
+- `phases::grant::authorize_use(valid, used, now_unix, iat_skew_secs)`: pure
+  per-execution budget check — the caller supplies the durable use counter,
+  the crate judges. **Authorization consumes budget**: on `Ok` the deployment
+  must increment its counter before acting; a failed execution does not refund
+  (the same fail-closed discipline as the freshness token `r`).
+- `execute_use_ref`: by-reference execution for budgets above 1 and unbounded
+  grants; by-value `execute_use` is retained as the `m = 1` type guard.
+
+## [0.2.1] — 2026-07-10
+
+### Added
+
+- Optional per-credential key-check value (KCV) for `W_c`: detects a wrong
+  wrapping key at unwrap time instead of failing opaquely inside AEAD open
+  (fixes cross-device unlock hangs).
 - **Per-record seal/unseal primitive** (`state::seal_record` / `state::unseal_record`,
   `state::SealCtx`, `state::record_aad`, `state::RECORD_SUITE_XCHACHA20POLY1305`):
   a pure byte-in/byte-out codec for storing a vault as **many independently-encrypted
