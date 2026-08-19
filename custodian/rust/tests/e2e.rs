@@ -1439,9 +1439,11 @@ fn export_without_recipient_is_rejected_at_redeem() {
 }
 
 #[test]
-fn multiplicity_unbounded_is_rejected_in_v01() {
-    // Multiplicity::Unbounded is recognised on the wire but not
-    // implemented; redemption fails with MultiplicityNotImplemented.
+fn multiplicity_unbounded_redeems_and_executes_repeatedly() {
+    // A standing grant (multiplicity = unbounded) redeems once (single r)
+    // and admits repeated Phase III executions via authorize_use +
+    // execute_use_ref; the deployment owns the use counter.
+    use sudp::phases::grant::authorize_use;
     use sudp::Multiplicity;
 
     let credential_id = b"cred-mult".to_vec();
@@ -1449,10 +1451,13 @@ fn multiplicity_unbounded_is_rejected_in_v01() {
     let wrapping_key = WrappingKey::from_bytes(vec![0xC0u8; 32]);
     let prf_salt = vec![0xC1u8; 32];
 
+    let mut protected = ProtectedState::new();
+    protected.put_secret("env.x", b"standing-secret".to_vec());
+
     let mut custodian: Custodian<StdPrimitives, MockAuthenticator> = Custodian::new("c-MULT");
     let sealed = custodian
         .setup(
-            ProtectedState::new(),
+            protected,
             MockEnrollment {
                 credential_id: credential_id.clone(),
                 secret: auth_secret.clone(),
@@ -1475,8 +1480,50 @@ fn multiplicity_unbounded_is_rejected_in_v01() {
         assertion: sign(&auth_secret, &credential_id, &beta),
         opt: GrantOpt::default(),
     };
-    let res = custodian.redeem_grant(grant, &(), &sealed, 1_000_100);
-    assert!(matches!(res, Err(sudp::Error::MultiplicityNotImplemented)));
+    let rho = custodian
+        .redeem_grant(grant, &(), &sealed, 1_000_100)
+        .expect("unbounded grants redeem");
+
+    // Deployment-side ledger: authorize each execution, then execute by ref.
+    for used in 0u32..3 {
+        authorize_use(&rho.o.valid, used, 1_000_100, 300).expect("within budget");
+        let seen = custodian
+            .execute_use_ref(&rho, &sealed, |_, s_o| Ok(s_o.to_vec()))
+            .expect("execution under standing grant");
+        assert_eq!(seen, b"standing-secret".to_vec());
+    }
+}
+
+#[test]
+fn bounded_budget_exhausts_and_rotation_requires_single_use() {
+    use sudp::phases::grant::{
+        authorize_use, validate_op_against, OpValidationCtx, RedeemerPolicy,
+    };
+    use sudp::Multiplicity;
+
+    // Budget m = 2: used = 0, 1 admitted; used = 2 denied.
+    let mut valid = sudp::Valid::single_use(1_000_000, None);
+    valid.multiplicity = Multiplicity::Bounded(std::num::NonZeroU32::new(2).unwrap());
+    assert!(authorize_use(&valid, 0, 1_000_100, 300).is_ok());
+    assert!(authorize_use(&valid, 1, 1_000_100, 300).is_ok());
+    assert!(matches!(
+        authorize_use(&valid, 2, 1_000_100, 300),
+        Err(sudp::Error::BudgetExhausted)
+    ));
+
+    // Rotation-class operations must carry multiplicity = 1.
+    let mut o = op_use("env.x", "c-ROT");
+    o.act.kind = sudp::ActType::Rotate;
+    o.valid.multiplicity = Multiplicity::Unbounded;
+    let ctx = OpValidationCtx {
+        redeemer: &RedeemerPolicy::AnyAccepted,
+        iat_skew_secs: 300,
+        now_unix: 1_000_100,
+    };
+    assert!(matches!(
+        validate_op_against(&o, &ctx),
+        Err(sudp::Error::RotationRequiresSingleUse)
+    ));
 }
 
 #[test]

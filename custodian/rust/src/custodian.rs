@@ -16,8 +16,9 @@ use crate::grant::{Grant, RedeemedGrant};
 use crate::operation::Operation;
 use crate::phases::{
     consumption::{
-        add_credential_after_lifecycle, execute_export, execute_lifecycle, execute_use, open,
-        remove_credential_after_lifecycle, ExportArtifact, LifecycleOutput, Mutation, OpenedState,
+        add_credential_after_lifecycle, execute_export, execute_lifecycle, execute_use,
+        execute_use_ref, open, remove_credential_after_lifecycle, ExportArtifact, LifecycleOutput,
+        Mutation, OpenedState,
     },
     grant::{redeem, RedeemInputs, RedeemerPolicy},
     setup::{run as run_setup, SetupInputs, SetupOutputs},
@@ -215,6 +216,23 @@ where
         H: FnOnce(&str, &[u8]) -> Result<R>,
     {
         execute_use::<S, H, R>(redeemed, sealed, handler)
+    }
+
+    /// Phase III.1 — `use`, by-reference form for grants with an execution
+    /// budget above one. Admit each call through
+    /// [`authorize_use`](crate::phases::grant::authorize_use) first; the
+    /// deployment owns the durable use counter. See
+    /// [`crate::phases::consumption::execute_use_ref`].
+    pub fn execute_use_ref<R, H>(
+        &self,
+        redeemed: &RedeemedGrant,
+        sealed: &SealedState,
+        handler: H,
+    ) -> Result<R>
+    where
+        H: FnOnce(&str, &[u8]) -> Result<R>,
+    {
+        execute_use_ref::<S, H, R>(redeemed, sealed, handler)
     }
 
     /// Phase III.2 — `export`. Consumes `redeemed`. `o.bind.recipient`

@@ -80,13 +80,38 @@ pub struct OpenedState {
 ///
 /// ## One-shot consumption
 ///
-/// `redeemed` is consumed **by value** to enforce 's "one-shot
-/// execution" invariant in the type system: an approved use is a one-shot
-/// continuation, not a reusable session token. A caller that wants to retry
-/// after a transient handler failure must redeem a fresh grant (re-issue
-/// `r`, re-sign β). To inspect the operation after the call, clone
-/// `redeemed.o` *before* invoking this function.
+/// `redeemed` is consumed **by value** to enforce the "one-shot execution"
+/// invariant in the type system: an approved use is a one-shot continuation,
+/// not a reusable session token. A caller that wants to retry after a
+/// transient handler failure must redeem a fresh grant (re-issue `r`,
+/// re-sign β). To inspect the operation after the call, clone `redeemed.o`
+/// *before* invoking this function.
+///
+/// For grants whose execution budget exceeds one, use
+/// [`execute_use_ref`] paired with
+/// [`authorize_use`](crate::phases::grant::authorize_use).
 pub fn execute_use<S, F, R>(redeemed: RedeemedGrant, sealed: &SealedState, handler: F) -> Result<R>
+where
+    S: PrimitiveSuite,
+    F: FnOnce(&str, &[u8]) -> Result<R>,
+{
+    execute_use_ref::<S, F, R>(&redeemed, sealed, handler)
+}
+
+/// Phase III.1 — `use`, by-reference form for grants with an execution
+/// budget above one.
+///
+/// Performs the same III.0 + handler invocation as [`execute_use`] but
+/// leaves `redeemed` with the caller, which holds it for the grant's
+/// lifetime. The function keeps no budget state: the deployment MUST admit
+/// each call through [`authorize_use`](crate::phases::grant::authorize_use)
+/// with its own durable use counter, incrementing the counter on admission
+/// (authorization consumes budget; a failed execution does not refund it).
+pub fn execute_use_ref<S, F, R>(
+    redeemed: &RedeemedGrant,
+    sealed: &SealedState,
+    handler: F,
+) -> Result<R>
 where
     S: PrimitiveSuite,
     F: FnOnce(&str, &[u8]) -> Result<R>,
@@ -94,7 +119,7 @@ where
     if redeemed.o.act.kind != ActType::Use {
         return Err(crate::Error::ActTypeMismatch("expected ActType::Use"));
     }
-    let opened = open::<S>(&redeemed, sealed)?;
+    let opened = open::<S>(redeemed, sealed)?;
     let s_o = opened.m.secret(&redeemed.o.act.target)?;
     handler(&redeemed.o.act.target, s_o)
 }

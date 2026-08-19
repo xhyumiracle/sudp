@@ -65,14 +65,23 @@ describe("validateOperation", () => {
     expect(() => validateOperation(bad)).toThrow(/iat/);
   });
 
-  it("rejects unknown multiplicity", () => {
+  it("rejects unknown multiplicity strings", () => {
     const bad = { ...valid, valid: { ...valid.valid, multiplicity: "many" } };
     expect(() => validateOperation(bad)).toThrow(/multiplicity/);
   });
 
-  it("accepts multiplicity 'unbounded' structurally (sudp rejects later)", () => {
-    const ok = { ...valid, valid: { ...valid.valid, multiplicity: "unbounded" as const } };
-    expect(() => validateOperation(ok)).not.toThrow();
+  it("rejects zero and non-integer multiplicity", () => {
+    for (const m of [0, -1, 1.5]) {
+      const bad = { ...valid, valid: { ...valid.valid, multiplicity: m } };
+      expect(() => validateOperation(bad)).toThrow(/multiplicity/);
+    }
+  });
+
+  it("accepts finite budgets and 'unbounded'", () => {
+    for (const m of [1, 3, "unbounded" as const]) {
+      const ok = { ...valid, valid: { ...valid.valid, multiplicity: m } };
+      expect(() => validateOperation(ok)).not.toThrow();
+    }
   });
 });
 
@@ -174,7 +183,7 @@ describe("validateBatchOperations", () => {
     const badExport = {
       act: { type: "export", target: "x", scope: {} },
       bind: { redeemer: "T" },
-      valid: { iat: 1, multiplicity: "one" },
+      valid: { iat: 1, multiplicity: 1 },
     };
     expect(() => validateBatchOperations([u("a"), badExport as never]))
       .toThrow(/BatchOperations\[1\].*recipient/s);

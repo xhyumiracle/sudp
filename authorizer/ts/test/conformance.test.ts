@@ -55,10 +55,10 @@ describe("conformance vectors", () => {
     const op = {
       act: { type: "use", target: "env.api_key", scope: {} },
       bind: { redeemer: "custodian-id" },
-      valid: { iat: 1_700_000_000, multiplicity: "one" },
+      valid: { iat: 1_700_000_000, multiplicity: 1 },
     };
     expect(decode(canonicalize(op))).toBe(
-      '{"act":{"scope":{},"target":"env.api_key","type":"use"},"bind":{"redeemer":"custodian-id"},"valid":{"iat":1700000000,"multiplicity":"one"}}',
+      '{"act":{"scope":{},"target":"env.api_key","type":"use"},"bind":{"redeemer":"custodian-id"},"valid":{"iat":1700000000,"multiplicity":1}}',
     );
   });
 
@@ -75,14 +75,14 @@ describe("conformance vectors", () => {
     const op = {
       act: { type: "use", target: "env.api_key", scope: {} },
       bind: { redeemer: "custodian-id" },
-      valid: { iat: 1_700_000_000, multiplicity: "one" },
+      valid: { iat: 1_700_000_000, multiplicity: 1 },
     };
     const beta = await computeBinding(DS_BIND, r, op);
     expect(beta.byteLength).toBe(32);
     // Anchored against `beta_matches_ts_authorizer_conformance_vector`
     // in custodian/rust/src/beta.rs.
     expect(toHex(beta)).toBe(
-      "6c43ba079b5316ac73e8f35e3ce59bfdefb9dee1fc964fcb39406c26169be954",
+      "2fbed7d766f2c80db6af19a6972396e853f8d8d96db5dca9a54a29db1a2f4b6e",
     );
   });
 
@@ -93,7 +93,7 @@ describe("conformance vectors", () => {
     const op = (target: string) => ({
       act: { type: "use", target, scope: {} },
       bind: { redeemer: "custodian-id" },
-      valid: { iat: 1_700_000_000, multiplicity: "one" },
+      valid: { iat: 1_700_000_000, multiplicity: 1 },
     });
     const ops = [op("env.api_key"), op("env.refresh_token")];
     const beta = await computeBatchBinding(DS_BIND, r, ops);
@@ -102,7 +102,7 @@ describe("conformance vectors", () => {
     // `batch_beta_matches_ts_authorizer_conformance_vector`
     // in custodian/rust/src/beta.rs.
     expect(toHex(beta)).toBe(
-      "e066d4be3f6761a995491222d7bb7896cc13944c1f460233e082b3f21f95059f",
+      "706ed9eba5cc92396d10584b0315f31833c92baddf99e2eb9f4a25a0d73fdbe5",
     );
   });
 

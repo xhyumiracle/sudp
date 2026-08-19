@@ -71,7 +71,7 @@ describe("protocol flow (Authorizer side)", () => {
   const op = {
     act: { type: "use", target: "env.api_key", scope: {} },
     bind: { redeemer: "custodian-id" },
-    valid: { iat: 1_700_000_000, multiplicity: "one" },
+    valid: { iat: 1_700_000_000, multiplicity: 1 },
   };
 
   // Phase II.1 freshness from the Custodian (pretend the Custodian
@@ -118,12 +118,12 @@ describe("protocol flow (Authorizer side)", () => {
   it("computes canonical(o) and β for the operation", async () => {
     const canonicalOp = canonicalize(op);
     expect(new TextDecoder().decode(canonicalOp)).toBe(
-      '{"act":{"scope":{},"target":"env.api_key","type":"use"},"bind":{"redeemer":"custodian-id"},"valid":{"iat":1700000000,"multiplicity":"one"}}',
+      '{"act":{"scope":{},"target":"env.api_key","type":"use"},"bind":{"redeemer":"custodian-id"},"valid":{"iat":1700000000,"multiplicity":1}}',
     );
 
     const beta = await computeBinding(DS_BIND, r, op);
     expect(toHex(beta)).toBe(
-      "6c43ba079b5316ac73e8f35e3ce59bfdefb9dee1fc964fcb39406c26169be954",
+      "2fbed7d766f2c80db6af19a6972396e853f8d8d96db5dca9a54a29db1a2f4b6e",
     );
   });
 

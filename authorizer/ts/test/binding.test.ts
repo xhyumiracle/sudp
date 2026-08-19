@@ -6,7 +6,7 @@ describe("computeBinding", () => {
   const op = {
     act: { type: "use", target: "env.api_key", scope: {} },
     bind: { redeemer: "T", recipient: null },
-    valid: { iat: 1_700_000_000, exp: null, multiplicity: "one" },
+    valid: { iat: 1_700_000_000, exp: null, multiplicity: 1 },
   };
 
   it("produces a 32-byte digest", async () => {

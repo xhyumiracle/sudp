@@ -64,14 +64,17 @@ export interface Bind {
 }
 
 /**
- * Operation multiplicity. SUDP v0.1 only implements `"one"` (single use);
- * `"unbounded"` is recognised on the wire but rejected at redemption.
+ * Operation multiplicity: the grant's execution budget. A positive integer
+ * bounds how many Phase III executions the custodian admits under one
+ * redeemed grant before `exp`; `"unbounded"` admits any number within the
+ * validity window (a standing grant). Rotation-class operations must carry
+ * `1`.
  */
-export type Multiplicity = "one" | "unbounded";
+export type Multiplicity = number | "unbounded";
 
 /**
  * Validity constraints. `iat` is unix seconds; `exp` is optional.
- * `multiplicity` defaults to `"one"` when absent.
+ * `multiplicity` defaults to `1` when absent.
  */
 export interface Valid {
   iat: number;

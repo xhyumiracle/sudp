@@ -25,9 +25,9 @@ describe("buildOp", () => {
     expect(op.valid.iat).toBe(1_700_000_000);
   });
 
-  it("defaults multiplicity to 'one'", () => {
+  it("defaults multiplicity to 1", () => {
     const op = buildOp("use", { target: "x", redeemer: "T", iat: 1 });
-    expect(op.valid.multiplicity).toBe("one");
+    expect(op.valid.multiplicity).toBe(1);
   });
 
   it("defaults scope to {}", () => {
@@ -161,7 +161,7 @@ describe("produced JSON shape", () => {
     expect(wire).toEqual({
       act: { type: "use", target: "env.api_key", scope: {} },
       bind: { redeemer: "custodian-id" },
-      valid: { iat: 1_700_000_000, multiplicity: "one" },
+      valid: { iat: 1_700_000_000, multiplicity: 1 },
     });
   });
 });

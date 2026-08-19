@@ -73,9 +73,10 @@ export function validateOperation(op: unknown): asserts op is Operation {
   }
   if (valid.multiplicity !== undefined) {
     ensure(
-      valid.multiplicity === "one" || valid.multiplicity === "unbounded",
+      valid.multiplicity === "unbounded" ||
+        (Number.isInteger(valid.multiplicity) && (valid.multiplicity as number) >= 1),
       "Operation.valid.multiplicity",
-      "if present, must be 'one' or 'unbounded'",
+      "if present, must be a positive integer or 'unbounded'",
     );
   }
 }
