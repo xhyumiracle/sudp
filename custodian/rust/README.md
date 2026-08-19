@@ -132,7 +132,7 @@ Wire types: `Operation`, `Grant<A>`, `RedeemedGrant<A>`, `SealedState`,
 Bring your own primitives:
 
 ```toml
-sudp = { version = "0.1", default-features = false }
+sudp = { version = "0.3", default-features = false }
 ```
 
 ## Customizing primitives
